@@ -14,6 +14,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isLoginAttempt = error.config?.url?.includes("/users/login");
+    if (error.response?.status === 401 && !isLoginAttempt && localStorage.getItem("token")) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.dispatchEvent(new Event("auth-expired"));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const getCategories = () => api.get("/categories");
 export const getProducts = (categoryId) =>
   api.get("/products", { params: categoryId ? { categoryId } : {} });

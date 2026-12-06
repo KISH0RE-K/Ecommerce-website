@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Link } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import ProductList from "./components/ProductList.jsx";
 import Cart from "./components/Cart.jsx";
@@ -17,16 +17,33 @@ function readJson(key, fallback) {
   }
 }
 
+function NotFound() {
+  return (
+    <section className="empty-state">
+      <h2>Page not found</h2>
+      <p className="muted">That page does not exist.</p>
+      <Link to="/" className="btn btn-primary">
+        Back to products
+      </Link>
+    </section>
+  );
+}
+
 export default function App() {
   const [cartItems, setCartItems] = useState(() => readJson("cart", []));
   const [user, setUser] = useState(() =>
     localStorage.getItem("token") ? readJson("user", null) : null
   );
 
-  // Persist cart in the browser whenever it changes
   useEffect(() => {
     localStorage.setItem("cart", JSON.stringify(cartItems));
   }, [cartItems]);
+
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener("auth-expired", onExpired);
+    return () => window.removeEventListener("auth-expired", onExpired);
+  }, []);
 
   const addToCart = (product) => {
     if (product.stock <= 0) {
@@ -115,6 +132,7 @@ export default function App() {
           <Route path="/orders" element={<Orders user={user} />} />
           <Route path="/login" element={<Login onLogin={handleLogin} />} />
           <Route path="/register" element={<Register />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
     </>
